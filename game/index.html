@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take Harbor · 双生港湾 — 找不同 Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans CJK JP", system-ui, sans-serif;
+    background: linear-gradient(160deg, #07304a 0%, #0a4a63 55%, #0d6e7e 100%);
+    color: #f4fbff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 14px 12px 10px;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    width: 1168px; max-width: 100%;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-bottom: 10px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 { font-size: 27px; letter-spacing: 1px; font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,.25); white-space: nowrap; }
+  .brand h1 .cn { color: #ffd166; }
+  .brand .sub { font-size: 13px; color: #bfe6f2; letter-spacing: 2px; white-space: nowrap; }
+  .hud { display: flex; gap: 10px; align-items: stretch; }
+  .chip {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 12px; padding: 5px 14px 6px; text-align: center; min-width: 94px;
+    backdrop-filter: blur(2px);
+  }
+  .chip .k { font-size: 11px; color: #a8d8ea; letter-spacing: 1px; white-space: nowrap; }
+  .chip .v { font-size: 22px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .chip.left { background: #ffd166; border-color: #ffd166; color: #5b3a00; min-width: 104px; }
+  .chip.left .k { color: #8a5a00; }
+  .chip.left .v { font-size: 26px; }
+  .chip .v.warn { color: #ff8fa3; }
+  main { position: relative; width: 1168px; max-width: 100%; }
+  .panels { display: flex; gap: 24px; justify-content: center; }
+  .panel-card {
+    background: #fdfefe; border-radius: 16px; padding: 10px 10px 6px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.38);
+  }
+  .panel-card canvas { display: block; width: 552px; height: 414px; border-radius: 10px; cursor: crosshair; }
+  .panel-tag {
+    display: flex; justify-content: space-between; align-items: center;
+    color: #14506b; font-size: 13px; font-weight: 700; letter-spacing: 1px; padding: 5px 4px 2px;
+  }
+  .panel-tag .en { color: #6b93a5; font-weight: 600; letter-spacing: 2px; font-size: 11px; }
+  footer {
+    width: 1168px; max-width: 100%; margin-top: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .dots { display: flex; gap: 7px; align-items: center; min-width: 220px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: transparent; transition: background .25s, transform .25s; }
+  .dot.on { background: #2ee6a8; border-color: #2ee6a8; transform: scale(1.15); }
+  .combo { font-size: 15px; font-weight: 800; color: #ffd166; min-width: 120px; text-align: center; }
+  .btns { display: flex; gap: 10px; }
+  button {
+    font: inherit; font-size: 15px; font-weight: 800; letter-spacing: 1px;
+    border: none; border-radius: 999px; padding: 9px 20px; cursor: pointer;
+    background: #ffd166; color: #5b3a00; box-shadow: 0 4px 0 #c9932b;
+    transition: transform .08s, box-shadow .08s, filter .15s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c9932b; }
+  button.ghost { background: rgba(255,255,255,.14); color: #eaf7fd; box-shadow: 0 4px 0 rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.35); }
+  button:disabled { opacity: .45; cursor: default; filter: grayscale(.4); }
+  .overlay {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center; z-index: 5;
+    background: rgba(4, 38, 56, .45); border-radius: 18px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: linear-gradient(170deg, #ffffff, #e8f6fb);
+    color: #0d3d55; border-radius: 22px; padding: 30px 44px 26px; text-align: center;
+    box-shadow: 0 22px 50px rgba(0,0,0,.45); max-width: 640px;
+  }
+  .card h2 { font-size: 33px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
+  .card h2 .cn { color: #e08a00; }
+  .card p { font-size: 16px; line-height: 1.65; color: #2c5a72; margin: 10px 0 4px; }
+  .card .big { font-size: 21px; font-weight: 800; color: #0d3d55; }
+  .card .stars { font-size: 44px; letter-spacing: 8px; color: #ffb703; text-shadow: 0 2px 0 rgba(0,0,0,.12); margin: 2px 0; }
+  .card .stars .off { color: #cfdde5; }
+  .card button { margin-top: 16px; font-size: 18px; padding: 12px 34px; }
+  .levels-row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .lv-pill {
+    background: #e3f2f8; border: 2px solid #b9dcea; color: #14506b; border-radius: 14px;
+    padding: 8px 14px; font-size: 14px; font-weight: 800; line-height: 1.35;
+  }
+  .lv-pill small { display: block; font-weight: 600; color: #6b93a5; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+  .keys { margin-top: 14px; font-size: 13px; color: #6b93a5; }
+  .keys b { color: #14506b; background: #e3f2f8; border-radius: 5px; padding: 1px 7px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Double Take Harbor <span class="cn">双生港湾</span></h1>
+    <div class="sub">找不同 · SPOT THE DIFFERENCE</div>
+  </div>
+  <div class="hud">
+    <div class="chip"><div class="k">关卡 LEVEL</div><div class="v" id="hud-level">1 / 3</div></div>
+    <div class="chip left"><div class="k">还剩 LEFT</div><div class="v" id="hud-left">5</div></div>
+    <div class="chip"><div class="k">分数 SCORE</div><div class="v" id="hud-score">0</div></div>
+    <div class="chip"><div class="k">时间 TIME</div><div class="v" id="hud-time">0:00</div></div>
+    <div class="chip"><div class="k">失误 MISS</div><div class="v" id="hud-miss">0</div></div>
+  </div>
+</header>
+
+<main id="stage">
+  <div class="panels">
+    <div class="panel-card">
+      <canvas id="cv-left" width="560" height="420"></canvas>
+      <div class="panel-tag"><span>原图</span><span class="en">ORIGINAL</span></div>
+    </div>
+    <div class="panel-card">
+      <canvas id="cv-right" width="560" height="420"></canvas>
+      <div class="panel-tag"><span>找不同</span><span class="en">SPOT IT</span></div>
+    </div>
+  </div>
+
+  <div class="overlay show" id="ov-title">
+    <div class="card">
+      <h2>Double Take Harbor <span class="cn">双生港湾</span></h2>
+      <p>港湾的两幅画看起来一模一样，其实藏着几处不同。<br>
+      Two harbor pictures look alike — but a few details differ. Click either picture to mark each difference you find.</p>
+      <div class="levels-row">
+        <div class="lv-pill">晨光码头<small>MORNING DOCK · 5 处</small></div>
+        <div class="lv-pill">午后集市<small>AFTERNOON MARKET · 7 处</small></div>
+        <div class="lv-pill">黄昏灯塔<small>DUSK LIGHTHOUSE · 9 处</small></div>
+      </div>
+      <button id="btn-start">开始游戏 Start</button>
+      <div class="keys">鼠标点击标记 · <b>H</b> 提示 · <b>P</b> 暂停 · <b>R</b> 重开 · <b>M</b> 放大镜 · 方向键 + <b>空格</b> 也能标记</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-clear">
+    <div class="card">
+      <h2 id="clear-title">过关啦！</h2>
+      <div class="stars" id="clear-stars">★★★</div>
+      <p class="big" id="clear-line">本关得分 0</p>
+      <p id="clear-detail"></p>
+      <button id="btn-next">下一关 Next</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-victory">
+    <div class="card">
+      <h2>全部通关 <span class="cn">Harbor Master!</span></h2>
+      <div class="stars" id="victory-stars">★★★</div>
+      <p class="big" id="victory-line">总分 0</p>
+      <p id="victory-detail"></p>
+      <button id="btn-again">再来一局 Play Again</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-pause">
+    <div class="card">
+      <h2>暂停 <span class="cn">Paused</span></h2>
+      <p>歇一会儿，港湾的风不会跑掉。<br>Take a breath — the harbor breeze will wait.</p>
+      <button id="btn-resume">继续 Continue</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="dots" id="dots"></div>
+  <div class="combo" id="combo"></div>
+  <div class="btns">
+    <button id="btn-hint">提示 Hint · <span id="hint-count">3</span></button>
+    <button class="ghost" id="btn-zoom">放大镜 Zoom</button>
+    <button class="ghost" id="btn-pause">暂停 Pause</button>
+    <button class="ghost" id="btn-restart">重开 Restart</button>
+  </div>
+</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
